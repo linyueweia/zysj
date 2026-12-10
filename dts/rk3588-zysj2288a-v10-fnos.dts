@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * ZYSJ 2288A (RK3588) —— 飞牛 fnOS 板级入口
+ *   内核树：unifreq/linux-6.18.y  分支 main
+ *   基线  ：rk3588-evb1-v10.dts
+ *
+ * 6.18 树的上游 EVB 板级是一整份 .dts（自带 /dts-v1/），不能直接 include。
+ * 由 ci/build-dtb.sh 在构建时剥掉 /dts-v1/; 生成 zysj-evb1-v10-base.dtsi，
+ * 本文件只负责在它之上叠加本板差异，避免与上游重复维护 33KB 板级树。
+ *
+ * 与基线差异：
+ *   - model / compatible 改为本板
+ *   - 追加 zysj-2288a-common.dtsi（双 GMAC 千兆 + SATA0）
+ */
+
+/dts-v1/;
+
+#include "zysj-evb1-v10-base.dtsi"
+#include "zysj-2288a-common.dtsi"

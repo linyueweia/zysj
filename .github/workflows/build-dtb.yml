@@ -1,0 +1,82 @@
+name: build-dtb
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'dts/**'
+      - 'ci/**'
+      - 'tools/fdt-edit.py'
+      - '.github/workflows/build-dtb.yml'
+  pull_request:
+    paths:
+      - 'dts/**'
+      - 'ci/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: inextos-6.1
+            script_target: inextos
+            repo: armbian/linux-rockchip
+            ref: rk-6.1-rkr5.1
+          - target: fnos-6.18
+            script_target: fnos
+            repo: unifreq/linux-6.18.y
+            ref: main
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 dtc / cpp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler gcc
+
+      - name: 稀疏克隆内核树
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            --branch "${{ matrix.ref }}" \
+            "https://github.com/${{ matrix.repo }}.git" k
+          cd k
+          git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings
+          echo "== 内核树 =="
+          git log -1 --format='   commit %h  %ad  %s' --date=short
+          echo "   dts/dtsi : $(ls arch/arm64/boot/dts/rockchip/*.dts arch/arm64/boot/dts/rockchip/*.dtsi 2>/dev/null | wc -l) 个"
+          echo "   dt-bindings: $(find include/dt-bindings -type f 2>/dev/null | wc -l) 个"
+
+      - name: 编译并校验 DTB
+        run: bash ci/build-dtb.sh "${{ matrix.script_target }}" k out
+
+      - name: 反编译抽样
+        if: always()
+        run: |
+          set +e
+          for f in out/*.dtb; do
+            [ -f "$f" ] || continue
+            echo "===== $f ====="
+            dtc -I dtb -O dts "$f" 2>/dev/null \
+              | grep -E -A10 "ethernet@fe1[bc]0000 \{|sata@fe210000 \{|pcie@fe190000 \{" \
+              | grep -E "ethernet@|sata@|pcie@|status|phy-mode|pinctrl-0|phy-handle" \
+              | head -40
+          done
+          exit 0
+
+      - name: 上传 DTB
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: dtb-${{ matrix.target }}
+          path: out/*.dtb
+          if-no-files-found: error
+          retention-days: 30

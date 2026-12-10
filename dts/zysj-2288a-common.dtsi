@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * ZYSJ 2288A (RK3588) —— 双千兆 + SATA0 板级覆盖
+ *
+ * 由两棵目标内核树共用：
+ *   iNextOS : armbian/linux-rockchip  分支 rk-6.1-rkr5.1
+ *   飞牛     : unifreq/linux-6.18.y   分支 main
+ *
+ * 本文件只引用两棵树都存在的 label，已逐项核对：
+ *   gmac0 / gmac1 / mdio1 / sata0 / combphy0_ps / pcie2x1l2
+ *   gmac0_{miim,tx_bus2,rx_bus2,rgmii_clk,rgmii_bus}
+ *   gmac1_{miim,tx_bus2,rx_bus2,rgmii_clk,rgmii_bus}
+ *   （6.1 侧 gmac0 组在 rk3588-vccio3-pinctrl.dtsi，
+ *     6.18 侧在 rk3588-extra-pinctrl.dtsi，label 名完全一致）
+ */
+
+/ {
+	model = "ZYSJ RK3588 ZYSJ2288A V10 Board";
+	compatible = "zysj,zysj2288a-v10", "rockchip,rk3588";
+
+	aliases {
+		ethernet0 = &gmac0;
+		ethernet1 = &gmac1;
+	};
+
+	chosen {
+		stdout-path = "serial2:1500000n8";
+	};
+};
+
+/*
+ * 网口 1（GMAC0）：两棵树的 EVB 基线都已配好 RGMII 千兆
+ *   phy-mode = rgmii-rxid / clock_in_out = output / tx_delay = 0x43
+ *   phy-handle = <&rgmii_phy>（mdio0 上 phy@1）/ status = okay
+ * 故此处不重复定义，避免与基线属性打架。
+ */
+
+/*
+ * 网口 2（GMAC1）：RGMII 千兆
+ * 两棵树的 SoC dtsi 里 gmac1 默认 status = disabled，mdio1 是空总线，
+ * 这里开起来并把 PHY 挂到 mdio1 的 addr 1。
+ * 不引 gmac1_clkinout：125M 由 rgmii-clk 组的 TXC/RXC 提供。
+ */
+&gmac1 {
+	status = "okay";
+	phy-mode = "rgmii-rxid";
+	clock_in_out = "output";
+	pinctrl-names = "default";
+	pinctrl-0 = <&gmac1_miim &gmac1_tx_bus2 &gmac1_rx_bus2
+		     &gmac1_rgmii_clk &gmac1_rgmii_bus>;
+	tx_delay = <0x43>;
+	rx_delay = <0x00>;
+	phy-handle = <&rgmii_phy1>;
+};
+
+&mdio1 {
+	status = "okay";
+
+	rgmii_phy1: ethernet-phy@1 {
+		compatible = "ethernet-phy-ieee802.3-c22";
+		reg = <0x1>;
+	};
+};
+
+/*
+ * SATA0：走 combphy0_ps（PHY_TYPE_SATA，在 SoC dtsi 的 sata0 节点里已绑定）
+ *
+ * 同一个 combphy0_ps 还被 pcie2x1l2（pcie@fe190000）以 PHY_TYPE_PCIE 引用，
+ * 两个消费者物理上不能同时成立。这里判给 SATA，必须停掉 pcie2x1l2 ——
+ * 这是两棵树原厂基线默认会踩的坑：EVB 默认开 pcie2x1l2、不开 sata0。
+ */
+&sata0 {
+	status = "okay";
+};
+
+&combphy0_ps {
+	status = "okay";
+};
+
+&pcie2x1l2 {
+	status = "disabled";
+};
