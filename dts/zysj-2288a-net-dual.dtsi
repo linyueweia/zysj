@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * 方案 A —— 双 GMAC 千兆（gmac0 + gmac1 都走 RGMII 全速）
+ *
+ * 只用两棵树都存在的 label：
+ *   gmac1 / mdio1 / sdio
+ *   gmac1_{miim,tx_bus2,rx_bus2,rgmii_clk,rgmii_bus}
+ *
+ * 代价（焊盘级，不可回避）：
+ *   RK3588 的 GMAC1 只有唯一一组 RGMII 焊盘，其中
+ *   GPIO3_A0~A5 正是板载 SDIO WiFi(sdiom1-pins) 与蓝牙 uart 的唯一一组脚。
+ *   同一 pad 不能同时是 func1 与 func2 —— 所以本方案必须停 SDIO，
+ *   且各壳文件里还要清掉落在这些脚上的 EVB 残留节点。
+ *
+ * 不引 gmac1_clkinout：RGMII 的 125M 由 rgmii-clk 组的 TXC/RXC 提供，
+ * clkinout 只是 PHY 无晶振时的 25M 参考输出，本板不需要。
+ */
+
+&gmac1 {
+	status = "okay";
+	phy-mode = "rgmii-rxid";
+	clock_in_out = "output";
+	pinctrl-names = "default";
+	pinctrl-0 = <&gmac1_miim &gmac1_tx_bus2 &gmac1_rx_bus2
+		     &gmac1_rgmii_clk &gmac1_rgmii_bus>;
+	tx_delay = <0x43>;
+	rx_delay = <0x00>;
+	phy-handle = <&rgmii_phy1>;
+};
+
+&mdio1 {
+	status = "okay";
+
+	rgmii_phy1: ethernet-phy@1 {
+		compatible = "ethernet-phy-ieee802.3-c22";
+		reg = <0x1>;
+	};
+};
+
+&sdio {
+	status = "disabled";
+};

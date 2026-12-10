@@ -240,7 +240,7 @@ sha256sum -c meta/SHA256SUMS     # 21 项全 OK
 
 | 文件 | 内容 |
 |---|---|
-| `dts/zysj-2288a-net-sata.dtsi` | 双 GMAC **RGMII 千兆** + SATA0 的板级配置片段 |
+| `dts/zysj-2288a-net-dual.dtsi` / `-net-wifi.dtsi` | 两个网络方案（见第 9 节），物理互斥 |
 | `meta/net-sata-design.md` | 引脚矩阵、让位清单、SATA 供电风险与实机验证清单 |
 | `tools/pin-conflict.py` | 引脚占用正交分析（哪个脚被谁抢） |
 | `tools/verify-dtsi.py` | dtsi 落地校验（label / delete-property / 让位后零冲突） |
@@ -260,8 +260,8 @@ SDIO WiFi 的唯一一组脚 —— 同一焊盘只能是一种 func。**双千�
 
 ![build-dtb](https://github.com/linyueweia/zysj/actions/workflows/build-dtb.yml/badge.svg)
 
-每次改动都会在**真实内核树**上编出 dtb 并校验 8 项属性，产物从 Actions 页面的
-artifact `dtb-inextos-6.1` / `dtb-fnos-6.18` 下载。
+每次改动都会在**真实内核树**上编出 dtb，校验 12 项属性并做**编译产物级引脚冲突检查**，
+产物从 Actions 页面 artifact 下载（`dtb-inextos-6.1-dual` / `-wifi` / `dtb-fnos-6.18-dual` / `-wifi`）。
 
 安卓那套树只作**硬件事实来源**，交付目标是两棵 Linux 内核树：
 
@@ -270,39 +270,64 @@ artifact `dtb-inextos-6.1` / `dtb-fnos-6.18` 下载。
 | iNextOS | `armbian/linux-rockchip` | `rk-6.1-rkr5.1` | `rk3588-evb1-lp4.dtsi`（Linux 口径） |
 | 飞牛 fnOS | `unifreq/linux-6.18.y` | `main` | `rk3588-evb1-v10.dts` |
 
-两棵树的 dts 结构不同（6.1 是 RK 风格、按 dtsi 拆分；6.18 已上游化，`rk3588.dtsi`
-只是 166 B 薄壳，主体在 `rk3588-base.dtsi` + `rk3588-extra.dtsi`），所以板级入口分成两份壳，
-只把与树无关的差异抽成一份 `dts/zysj-2288a-common.dtsi` 共用：
+### 9.1 两个网络方案（物理互斥，一次刷机即可分辨）
+
+RK3588 的 GMAC1 只有唯一一组 RGMII 焊盘，其中 `GPIO3_A0~A5` 正是板载 SDIO WiFi
+（`sdiom1-pins`）与蓝牙 uart 的唯一一组脚。**双千兆与板载 WiFi 不可能同时成立**，
+所以并列交付两个方案，用 cpp 宏切换，两棵树各出一份：
+
+| 方案 | 内容 | 适用前提 | 宏 |
+|---|---|---|---|
+| **A `dual`** | `gmac0` + `gmac1` 双 RGMII 千兆；SDIO WiFi/蓝牙让位 | 第二个 RJ45 真的接在 GMAC1 上 | 无 |
+| **B `wifi`** | `gmac0` 千兆 + PCIe 网卡第二口；SDIO WiFi/蓝牙保留 | 第二个 RJ45 走 PCIe 网卡（如 RTL8111/8125） | `-DZYSJ_NET_WIFI` |
+
+证据倾向 B：原厂 Android 树与两棵 Linux 树的 EVB 基线都在 PCIe x1 上带
+`rtl8111_isolate` 引脚组，官方 `rk3588-easepi-r2`（NAS）更是 4 路 RTL8125 全走 PCIe、
+完全不用 GMAC1。但本板实际槽位未实测，故两个方案都出。
+
+### 9.2 文件结构
 
 | 文件 | 作用 |
 |---|---|
-| `dts/zysj-2288a-common.dtsi` | 板名、双 GMAC 千兆、SATA0 —— 只引用两树都存在的 label |
-| `dts/rk3588-zysj2288a-v10-inextos.dts` | 6.1 壳，`#include` EVB 基线 + common |
-| `dts/rk3588-zysj2288a-v10-fnos.dts` | 6.18 壳，`#include` 运行时生成的 base + common |
+| `dts/zysj-2288a-common.dtsi` | 板名、调试串口（uart2m2）、SD 卡槽、SATA0 让位 —— 只引用两树都存在的 label |
+| `dts/zysj-2288a-net-dual.dtsi` | 方案 A：gmac1 全速 + mdio1 PHY + 停 SDIO |
+| `dts/zysj-2288a-net-wifi.dtsi` | 方案 B：停 gmac1 + 开 SDIO(sdiom1) |
+| `dts/rk3588-zysj2288a-v10-inextos.dts` | 6.1 壳：HDMI 双路、i2s6、删 EVB 的 PHY 复位脚与 Android bootargs、停 es8388 |
+| `dts/rk3588-zysj2288a-v10-fnos.dts` | 6.18 壳：HDMI 音频（i2s5/6 + 两张 sound card）、停 analog-sound |
 
-`ci/build-dtb.sh` 用 `cpp + dtc` 直编，**不依赖交叉编译器和 defconfig**，因此任何有
-`cpp`/`dtc`/`python3` 的 Linux 都能复现：
+`ci/build-dtb.sh` 用 `cpp + dtc` 直编，**不依赖交叉编译器和 defconfig**：
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse \
   --branch rk-6.1-rkr5.1 https://github.com/armbian/linux-rockchip.git k
-cd k && git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings && cd ..
-bash ci/build-dtb.sh inextos k out
+cd k && git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings \
+  include/uapi/linux include/linux && cd ..
+bash ci/build-dtb.sh inextos dual k out     # 方案 A
+bash ci/build-dtb.sh inextos wifi k out     # 方案 B
 ```
 
-CI 每次改动都做两件事：**在真实内核树上编出 dtb**，再用 `tools/fdt-edit.py` 精确校验
-8 项属性（双 GMAC 是否 RGMII 千兆、GMAC1 是否绑到 PHY、SATA0 / combphy0 是否启用、
-pcie2x1l2 是否让位）。产物作为 artifact 上传。
+### 9.3 三个必须知道的坑
 
-### 9.1 一个必须知道的坑：combphy0 只能给一个人
+**① combphy0 只能给一个人。** 两棵树的 EVB 基线都默认启用 `pcie2x1l2`（`pcie@fe190000`），
+它是 `phys = <&combphy0_ps PHY_TYPE_PCIE>`；而 `sata0` 是 `PHY_TYPE_SATA`。同一个
+`combphy0_ps` 两个消费者，谁先 probe 谁占住 —— 不关前者，SATA 就是"配了也不认盘"。
 
-两棵树的 EVB 基线都默认启用 `pcie2x1l2`（`pcie@fe190000`），它是
-`phys = <&combphy0_ps PHY_TYPE_PCIE>`；而 `sata0`（`sata@fe210000`）是
-`phys = <&combphy0_ps PHY_TYPE_SATA>`。**同一个 combphy0_ps 被两个消费者引用**，
-谁先 probe 谁占住，SATA 大概率起不来。
+**② RGMII 不需要 `clkinout`。** 125M 由 `rgmii-clk` 组的 TXC/RXC 提供，`clkinout` 只是
+PHY 无晶振时的 25M 参考输出。不引它 → `GPIO4_C3` 上的 `vcc5v0_host`（USB 5V）完整保住。
 
-所以 `zysj-2288a-common.dtsi` 里显式 `&pcie2x1l2 { status = "disabled"; }`，
-把 combphy0 判给 SATA0。这不是可选优化 —— 不关它，SATA 就是"配了也不认盘"。
+**③ 调试串口是 uart2 的 m2 组。** 原厂 Android 树 `serial@feb50000` 的 pinctrl 是
+`uart2m2-xfer`；6.1 基线默认 m1、6.18 默认 m0，都不是本板焊盘 —— 不覆盖 pinctrl，
+`status` 再对也没有输出。
+
+### 9.4 引脚冲突检查器
+
+`tools/pin-conflict-dtb.py` 直接读**编译后的 dtb**，做两件事：
+
+1. 两个已启用节点的 pinctrl 功能组落到同一 pad → 后 probe 者必失败
+2. 某节点用 `*-gpio(s)` 申请一个已被别处配成外设功能的 pad → `gpio_request` 返回 `-EBUSY`
+
+它不看注释、不看文档，所以能当 CI 硬门槛。方案 A 若不清掉落在 `GPIO3_A0~A5` 上的
+EVB 残留（M.2 WiFi 的 pwren/wake、TypeC 中断、pcie30 使能、uart8、蓝牙），这一关就会红。
 
 ---
 

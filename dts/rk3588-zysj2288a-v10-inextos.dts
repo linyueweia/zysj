@@ -4,10 +4,16 @@
  *   内核树：armbian/linux-rockchip  分支 rk-6.1-rkr5.1
  *   基线  ：rk3588-evb1-lp4-v10-linux.dts（Linux 口径，非 Android）
  *
+ * 编译变体（cpp 宏，见 ci/build-dtb.sh）：
+ *   无宏            → 方案 A：双 GMAC 千兆
+ *   -DZYSJ_NET_WIFI → 方案 B：单 GMAC 千兆 + PCIe 网口 + SDIO WiFi 保留
+ *
  * 与基线差异：
- *   - model / compatible 改为本板
- *   - 不带 rk3588-evb1-imx415.dtsi（本板无 imx415 摄像头）
- *   - 追加 zysj-2288a-common.dtsi（双 GMAC 千兆 + SATA0）
+ *   1) 不带 rk3588-evb1-imx415.dtsi（本板无 imx415 摄像头）
+ *   2) gmac0 去掉 EVB 的 PHY 复位脚（GPIO4_B3，本板用途不明）
+ *   3) 删掉基线里 Android 口径的 chosen/bootargs（console=ttyFIQ0）
+ *   4) 停掉 EVB 的 es8388 声卡（本板 codec 是 rt5616，不在同一条 I2C）
+ *   5) i2s6 打开，让 hdmi1-sound 具备条件
  */
 
 /dts-v1/;
@@ -16,6 +22,13 @@
 #include "rk3588-linux.dtsi"
 #include "zysj-2288a-common.dtsi"
 
+#ifdef ZYSJ_NET_WIFI
+#include "zysj-2288a-net-wifi.dtsi"
+#else
+#include "zysj-2288a-net-dual.dtsi"
+#endif
+
+/* ---- HDMI 双路输出：走 vp0 / vp1，去掉强制 timing ---- */
 &route_hdmi0 {
 	status = "okay";
 	connect = <&vp0_out_hdmi0>;
@@ -30,6 +43,12 @@
 	/delete-node/ force_timing;
 };
 
+/* ---- HDMI 内嵌音频：i2s6 在 6.1 树里默认关闭 ---- */
+&i2s6_8ch {
+	status = "okay";
+};
+
+/* ---- 挂起时保持 1.8V / 3.3V 供电 ---- */
 &vcc_1v8_s0 {
 	/delete-property/ regulator-state-mem;
 	regulator-state-mem {
@@ -45,3 +64,58 @@
 		regulator-suspend-microvolt = <3300000>;
 	};
 };
+
+/* ---- 树/基线专属清理 ---- */
+
+/*
+ * gmac0 本身由 EVB 基线配好（RGMII 千兆 + mdio0 phy@1），不重复定义。
+ * 但基线带 snps,reset-gpio = <&gpio4 RK_PB3>，那是 EVB 的 PHY 复位脚；
+ * 本板该脚用途不明（原厂 Android 树未引用），继续让它脉冲有风险，删掉。
+ * 本板 PHY 复位交给上电复位。
+ */
+&gmac0 {
+	/delete-property/ snps,reset-gpio;
+};
+
+/* 基线 chosen 里带 Android 的 console=ttyFIQ0，会抢走 Linux 控制台 */
+/ {
+	chosen {
+		/delete-property/ bootargs;
+	};
+};
+
+/* 本板没有 es8388（原厂是 rt5616，挂在 i2c8 且与 GMAC0 抢焊盘） */
+&es8388_sound {
+	status = "disabled";
+};
+
+#ifndef ZYSJ_NET_WIFI
+/*
+ * 方案 A：GMAC1 独占 GPIO3_A0~A5，以下 EVB 残留全部落在这些焊盘上，必须停：
+ *   wireless-wlan      : host_wake=GPIO3_A7、poweren=GPIO3_B1
+ *   wireless-bluetooth : bt-reset/irq=GPIO3_A0/A1，uart8 rtsn=GPIO3_A4
+ *   uart8              : uart8m1-xfer=GPIO3_A2~A5（本板蓝牙走 uart7，不是 uart8）
+ *   fusb302@22         : usbc0-int=GPIO3_B4
+ *   vcc3v3-pcie30      : 使能脚=GPIO3_C3（GMAC1_MDIO）
+ */
+&wireless_wlan {
+	status = "disabled";
+};
+
+&wireless_bluetooth {
+	status = "disabled";
+};
+
+&uart8 {
+	status = "disabled";
+};
+
+&{/i2c@feaa0000/fusb302@22} {
+	status = "disabled";
+};
+
+&vcc3v3_pcie30 {
+	/delete-property/ gpios;
+	regulator-always-on;
+};
+#endif

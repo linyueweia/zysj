@@ -2,7 +2,9 @@
 
 > 对象：众云世纪 ZYSJ2288A v1.0（RK3588）
 > 依据：`dts/rk3588-zysj2288a-v10.dts`（原厂出厂固件反编译，279,642 B / 1,555 节点 / 8411 属性）
-> 交付：`dts/zysj-2288a-net-sata.dtsi`（已通过 `tools/verify-dtsi.py` 全项校验）
+> **历史方案（安卓口径）**：本文件记录的是基于原厂 Android 设备树的引脚分析，
+> 其中的引脚矩阵与让位清单仍是硬件事实依据，但交付物已改为
+> `dts/zysj-2288a-net-dual.dtsi` / `-net-wifi.dtsi`（Linux 两树），见 README 第 9 节。
 > 工具：`tools/pin-conflict.py`（引脚占用分析）、`tools/verify-dtsi.py`（dtsi 落地校验）
 
 ---
@@ -260,7 +262,7 @@ python tools/pin-conflict.py dts/rk3588-zysj2288a-v10.dts \
     gmac1-miim gmac1-rgmii-clk gmac1-rgmii-bus gmac1-tx-bus2 gmac1-rx-bus2
 
 # dtsi 落地校验（让位后，要求零冲突）
-python tools/verify-dtsi.py dts/rk3588-zysj2288a-v10.dts dts/zysj-2288a-net-sata.dtsi
+python tools/pin-conflict-dtb.py dist/rk3588-zysj2288a-v10-inextos-net-dual.dtb
 ```
 
 `verify-dtsi.py` 查四件事：所有 `&label` 是否存在（拼错一个字母内核编译就失败）、

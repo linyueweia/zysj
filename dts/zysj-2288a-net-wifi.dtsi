@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * 方案 B —— 单 GMAC 千兆 + PCIe 网卡第二口，板载 SDIO WiFi/蓝牙保留
+ *
+ * 适用前提：板上第二个 RJ45 走的是 PCIe 网卡（如 RTL8111/RTL8125），
+ * 而不是 GMAC1 的 RGMII 焊盘。PCIe 网卡由内核自动枚举，
+ * 不需要 DTS 描述网口本身，所以这里只需：
+ *   1) 把 gmac1 关掉（不占 GPIO3_A0~A5）
+ *   2) 把 sdio 打开并配上 sdiom1 焊盘（板载 WiFi 模块）
+ *
+ * 证据倾向本方案：原厂 Android 树与两棵 Linux 树的 EVB 基线都在
+ * pcie2x1l1/l2 上带 rtl8111_isolate 引脚组，官方 rk3588-easepi-r2（NAS）
+ * 更是 4 路 RTL8125 全走 PCIe、完全不用 GMAC1。
+ * 但 PCIe 网卡的本板实际槽位未经实测确认，故与方案 A 并列交付，
+ * 一次刷机、两个 dtb，切 fdtfile 即可分辨。
+ *
+ * 本文件只引用两棵树都存在的 label：gmac1 / sdio / sdiom1_pins
+ */
+
+&gmac1 {
+	status = "disabled";
+};
+
+&sdio {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&sdiom1_pins>;
+	max-frequency = <150000000>;
+	bus-width = <4>;
+	no-sd;
+	no-mmc;
+	supports-sdio;
+	cap-sd-highspeed;
+	cap-sdio-irq;
+	disable-wp;
+	keep-power-in-suspend;
+};

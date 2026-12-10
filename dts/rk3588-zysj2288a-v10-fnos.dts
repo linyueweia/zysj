@@ -8,12 +8,80 @@
  * 由 ci/build-dtb.sh 在构建时剥掉 /dts-v1/; 生成 zysj-evb1-v10-base.dtsi，
  * 本文件只负责在它之上叠加本板差异，避免与上游重复维护 33KB 板级树。
  *
+ * 编译变体（cpp 宏，见 ci/build-dtb.sh）：
+ *   无宏            → 方案 A：双 GMAC 千兆
+ *   -DZYSJ_NET_WIFI → 方案 B：单 GMAC 千兆 + PCIe 网口 + SDIO WiFi 保留
+ *
  * 与基线差异：
- *   - model / compatible 改为本板
- *   - 追加 zysj-2288a-common.dtsi（双 GMAC 千兆 + SATA0）
+ *   1) HDMI0/HDMI1 内嵌音频打开（含 i2s5/i2s6，6.18 默认全关）
+ *   2) 停掉 EVB 的 analog-sound（es8311，本板无此 codec）
+ *   3) 方案 A 下清掉落在 GMAC1 焊盘上的 EVB1-v10 残留（M.2 WiFi / TypeC / pcie30 使能）
  */
 
 /dts-v1/;
 
 #include "zysj-evb1-v10-base.dtsi"
 #include "zysj-2288a-common.dtsi"
+
+#ifdef ZYSJ_NET_WIFI
+#include "zysj-2288a-net-wifi.dtsi"
+#else
+#include "zysj-2288a-net-dual.dtsi"
+#endif
+
+/* ---- HDMI 内嵌音频：i2s5/i2s6 与两张声卡在 6.18 里默认全关 ---- */
+&i2s5_8ch {
+	status = "okay";
+};
+
+&i2s6_8ch {
+	status = "okay";
+};
+
+&hdmi0_sound {
+	status = "okay";
+};
+
+&hdmi1_sound {
+	status = "okay";
+};
+
+/* ---- 本板没有 EVB 的 es8311 模拟声卡 ---- */
+&{/analog-sound} {
+	status = "disabled";
+};
+
+#ifndef ZYSJ_NET_WIFI
+/*
+ * 方案 A：GMAC1 独占 GPIO3_A0~A5，以下 EVB1-v10 残留都落在这些焊盘上：
+ *   pcie2x1l0(M.2 WiFi) : wifi-host-wake-irq=GPIO3_A7
+ *   vcc3v3-wlan         : wifi-pwren=GPIO3_B1
+ *   usb-typec@22        : usbc0-int=GPIO3_B4
+ *   vcc3v3-pcie30       : pcie3 使能=GPIO3_C3（GMAC1_MDIO）
+ * 引脚让给 GMAC1 后，这些节点若继续申请引脚会 -EBUSY，
+ * 故删引脚属性（稳压器退化为常供），而不是把 PCIe 控制器整个关掉——
+ * 本板 M.2 槽仍可能插 NVMe 用。
+ */
+&{/i2c@feaa0000/usb-typec@22} {
+	status = "disabled";
+};
+
+&vcc3v3_wlan {
+	/delete-property/ gpios;
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-names;
+	regulator-always-on;
+};
+
+&vcc3v3_pcie30 {
+	/delete-property/ gpios;
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-names;
+	regulator-always-on;
+};
+
+&pcie2x1l0 {
+	/* 去掉 wifi_host_wake_irq，保留 PCIe 自身 rst / wake / clkreq */
+	pinctrl-0 = <&pcie2_0_rst &pcie2_0_wake &pcie2_0_clkreq>;
+};
+#endif
