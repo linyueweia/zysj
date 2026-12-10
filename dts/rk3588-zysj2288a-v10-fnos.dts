@@ -51,6 +51,17 @@
 	status = "disabled";
 };
 
+/*
+ * EVB 的 TypeC 5V 使能脚是 GPIO4_D0，与 SD 卡 4 位总线的 D0 同脚
+ * （sdmmc-bus4 = GPIO4_D0~D3）。本板有 SD 槽、没有 TypeC PD 控制器，
+ * 故删掉该稳压器的引脚控制，退化为无控制脚的 fixed regulator。
+ */
+&{/regulator-vbus5v0-typec} {
+	/delete-property/ gpios;
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-names;
+};
+
 #ifndef ZYSJ_NET_WIFI
 /*
  * 方案 A：GMAC1 独占 GPIO3_A0~A5，以下 EVB1-v10 残留都落在这些焊盘上：

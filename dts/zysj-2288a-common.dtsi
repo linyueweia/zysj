@@ -25,10 +25,13 @@
 	};
 
 	/*
-	 * 调试串口。本板调试口走 uart2 的 m2 组焊盘
-	 * （原厂 Android 树 serial@feb50000 的 pinctrl-0 = uart2m2-xfer）。
-	 * 6.1 基线默认 m1、6.18 基线默认 m0，都不是本板焊盘；
-	 * 不覆盖 pinctrl 的话，status 再对也不会有输出。
+	 * 调试串口。三组 mux 都查过了，只有 m0 能用：
+	 *   m0 = GPIO0_B5/B6  —— 空闲，采用
+	 *   m1 = GPIO4_D0/D1  —— GPIO4_D0 是 SD 卡 4 位总线的 D0，占用
+	 *   m2 = GPIO3_B1/B2  —— GPIO3_B1 在本板是蓝牙复位（原厂 wireless-bluetooth
+	 *                       BT,reset_gpio = GPIO3_B1），原厂树里把 uart2 指到 m2
+	 *                       与它自己的蓝牙节点相矛盾；B2 又落在 GMAC1 焊盘区
+	 * 故统一走 m0。物理排针位置仍需板上确认（见 README 第 9.3 节）。
 	 */
 	chosen {
 		stdout-path = "serial2:1500000n8";
@@ -38,7 +41,7 @@
 &uart2 {
 	status = "okay";
 	pinctrl-names = "default";
-	pinctrl-0 = <&uart2m2_xfer>;
+	pinctrl-0 = <&uart2m0_xfer>;
 };
 
 /*

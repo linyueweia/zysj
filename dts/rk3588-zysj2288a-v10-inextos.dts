@@ -90,6 +90,17 @@
 };
 
 /*
+ * EVB 的 TypeC 5V 使能脚是 GPIO4_D0，而 SD 卡 4 位总线的 D0 正是同一个脚
+ * （sdmmc-bus4 = GPIO4_D0~D3）。本板有 SD 槽、没有 TypeC PD 控制器，
+ * 故删掉该稳压器的引脚控制，退化为无控制脚的 fixed regulator。
+ */
+&vbus5v0_typec {
+	/delete-property/ gpios;
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-names;
+};
+
+/*
  * 蓝牙：EVB1 的 wireless-bluetooth 走 uart8（uart8m1-xfer 落在 GPIO3_A2~A5，
  * bt-reset/irq 落在 GPIO3_A0/A1），这四个脚正是 SDIO 的 sdiom1 焊盘 ——
  * EVB 那套配置本身就与 SDIO 互相打架，且与本板无关：
