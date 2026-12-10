@@ -128,6 +128,25 @@ SATA 的 PHY 侧（`combphy0_ps` + `@fe210000`，`phys = <&combphy0_ps 1>`）配
 
 **在确认之前，不要拿这台机器长期跑 3.5 寸盘。**
 
+### 5.1 另一个更硬的坑：combphy0_ps 只能给一个人
+
+原厂安卓树里 SATA 是通的，但两棵 Linux 目标树（iNextOS 6.1 / 飞牛 6.18）的 EVB 基线
+默认开的是 `pcie2x1l2`（`pcie@fe190000`）：
+
+```
+pcie@fe190000:  phys = <&combphy0_ps PHY_TYPE_PCIE>
+sata@fe210000:  phys = <&combphy0_ps PHY_TYPE_SATA>
+```
+
+同一个 `combphy0_ps` 两个消费者，谁先 probe 谁占住。EVB 默认开前者、不开后者，
+所以**照搬基线 = SATA 一定不认盘，跟供电无关**。
+
+处理：板级显式 `&pcie2x1l2 { status = "disabled"; }`，把 combphy0 判给 SATA0。
+两棵树同构，已落在 `dts/zysj-2288a-common.dtsi`，CI 每轮校验这一条。
+
+这一条与 5 节的 `GPIO4_C4` 是两个独立问题：5.1 是"PHY 被抢"，5 是"电没给"。
+两个都得对，SATA 才真的能用。
+
 ---
 
 ## 6. 让位清单与保留清单

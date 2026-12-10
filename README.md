@@ -258,6 +258,11 @@ SDIO WiFi 的唯一一组脚 —— 同一焊盘只能是一种 func。**双千�
 
 ## 9. 双系统 DTB 与 CI（iNextOS / 飞牛）
 
+![build-dtb](https://github.com/linyueweia/zysj/actions/workflows/build-dtb.yml/badge.svg)
+
+每次改动都会在**真实内核树**上编出 dtb 并校验 8 项属性，产物从 Actions 页面的
+artifact `dtb-inextos-6.1` / `dtb-fnos-6.18` 下载。
+
 安卓那套树只作**硬件事实来源**，交付目标是两棵 Linux 内核树：
 
 | 目标 | 内核树 | 分支 | 基线板级 |
