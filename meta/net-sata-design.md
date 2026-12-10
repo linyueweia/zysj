@@ -165,17 +165,20 @@ SATA 的 PHY 侧（`combphy0_ps` + `@fe210000`，`phys = <&combphy0_ps 1>`）配
 
 ---
 
-## 7. WiFi 想同时保留，只有两条路
+## 7. WiFi 走 USB（已定）
 
-SDIO 那条路已被千兆占死。剩余选项都在硬件侧，DTS 侧我可以配套：
+SDIO 那条路已被千兆占死，板上无线改走 **USB 无线网卡**，不动 DTS。
 
-1. **M.2 / mini-PCIe 无线模块**（推荐，如 Intel AX210 / RTL8852，走 PCIe）
-   板上 PCIe2 x1 已有两路在用（`fe170000`/`fe180000`）。需要确认 M.2 槽的物理位置与
-   PCIe 走线，插上后在 DTS 里加 `pcie` 节点属性并补 `wifi` 的 `mmc-pwrseq` → 改为 PCIe 供电。
-2. **USB 无线网卡**（最省事，免改板）
-   USB host 5V 完好（GPIO4_C3 保住了），插上即用，不动 DTS。
+已核实可行：
 
-两条路的共同点：都不需要 GPIO3_A0~A5。
+| 项目 | 状态 | 证据 |
+|---|---|---|
+| USB2 host ×2 组 | 全 `okay` | `usb@fc800000`(EHCI) / `fc840000`(OHCI) / `fc880000`(EHCI) / `fc8c0000`(OHCI) |
+| USB 5V 供电 | 完好 | `vcc5v0_host` 的使能脚 = `GPIO4_C3`，且 `regulator-always-on` |
+| GPIO4_C3 归属 | 归 USB | 本方案刻意不用 `gmac0_clkinout`，该脚未被 GMAC 占用 |
+
+备选（若改板）：M.2 / mini-PCIe 无线模块走 PCIe2 x1（`fe170000`/`fe180000` 在用），
+需要在 DTS 里补 pcie 供电绑定。两条路都不需要 GPIO3_A0~A5。
 
 ---
 

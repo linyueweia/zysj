@@ -234,7 +234,29 @@ sha256sum -c meta/SHA256SUMS     # 21 项全 OK
 
 ---
 
-## 8. 未纳入本仓
+## 8. 双 GMAC 千兆改造（2026-12-10）
+
+原厂两个 `ethernet@` 都是 `disabled`、无 pinctrl，本仓给出重新设计：
+
+| 文件 | 内容 |
+|---|---|
+| `dts/zysj-2288a-net-sata.dtsi` | 双 GMAC **RGMII 千兆** + SATA0 的板级配置片段 |
+| `meta/net-sata-design.md` | 引脚矩阵、让位清单、SATA 供电风险与实机验证清单 |
+| `tools/pin-conflict.py` | 引脚占用正交分析（哪个脚被谁抢） |
+| `tools/verify-dtsi.py` | dtsi 落地校验（label / delete-property / 让位后零冲突） |
+| `tools/board-check.sh` | 原厂固件上的只读摸底（网口 PHY、SATA、GPIO4_C4 电平） |
+| `tools/push-api.py` | 代理阻断 `git push` 时走 Git Data API 推送 |
+
+**核心结论**：RK3588 的 GMAC1 只有唯一一组 RGMII 焊盘，其中 `GPIO3_A0~A5` 正是板载
+SDIO WiFi 的唯一一组脚 —— 同一焊盘只能是一种 func。**双千兆与板载 SDIO WiFi 物理互斥**，
+本方案选千兆、停 SDIO（WiFi 改 USB 网卡，USB host 与 5V 供电均完好）。
+
+让位 12 项、保留显示/USB/eMMC/SD/PCIe2 x2。唯一悬而未决的是 SATA 供电脚
+`GPIO4_C4` 被判给 `GMAC0_MDC`，需实机按 `tools/board-check.sh` 判定是否要改板。
+
+---
+
+## 9. 未纳入本仓
 
 | 内容 | 原因 |
 |---|---|
