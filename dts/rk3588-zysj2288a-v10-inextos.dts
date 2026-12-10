@@ -89,24 +89,30 @@
 	status = "disabled";
 };
 
-#ifndef ZYSJ_NET_WIFI
 /*
- * 方案 A：GMAC1 独占 GPIO3_A0~A5，以下 EVB 残留全部落在这些焊盘上，必须停：
- *   wireless-wlan      : host_wake=GPIO3_A7、poweren=GPIO3_B1
- *   wireless-bluetooth : bt-reset/irq=GPIO3_A0/A1，uart8 rtsn=GPIO3_A4
- *   uart8              : uart8m1-xfer=GPIO3_A2~A5（本板蓝牙走 uart7，不是 uart8）
- *   fusb302@22         : usbc0-int=GPIO3_B4
- *   vcc3v3-pcie30      : 使能脚=GPIO3_C3（GMAC1_MDIO）
+ * 蓝牙：EVB1 的 wireless-bluetooth 走 uart8（uart8m1-xfer 落在 GPIO3_A2~A5，
+ * bt-reset/irq 落在 GPIO3_A0/A1），这四个脚正是 SDIO 的 sdiom1 焊盘 ——
+ * EVB 那套配置本身就与 SDIO 互相打架，且与本板无关：
+ * 本板蓝牙走 uart7（GPIO3_C2/C3）+ reset/irq 在 GPIO3_B1/B4（见原厂树）。
+ * 两个方案都不沿用 EVB 的 uart8 蓝牙；如果要上蓝牙，需按 uart7 重新移植
+ * （独立任务，涉及 rk-bt 节点与固件），不在本次范围。
  */
-&wireless_wlan {
-	status = "disabled";
-};
-
 &wireless_bluetooth {
 	status = "disabled";
 };
 
 &uart8 {
+	status = "disabled";
+};
+
+#ifndef ZYSJ_NET_WIFI
+/*
+ * 方案 A：GMAC1 独占 GPIO3_A0~A5，以下 EVB 残留还落在这些焊盘上：
+ *   wireless-wlan : host_wake=GPIO3_A7、poweren=GPIO3_B1
+ *   fusb302@22    : usbc0-int=GPIO3_B4
+ *   vcc3v3-pcie30 : 使能脚=GPIO3_C3（GMAC1_MDIO）
+ */
+&wireless_wlan {
 	status = "disabled";
 };
 
