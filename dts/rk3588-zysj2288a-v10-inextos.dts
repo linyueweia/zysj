@@ -84,6 +84,28 @@
 	};
 };
 
+/*
+ * RK 6.1 的 EVB 用 fiq-debugger 当控制台（它同样驱动 uart2 的 m0 焊盘），
+ * 所以基线把 uart2 关掉。本板统一用普通 tty（uart2m0 -> ttyS2），
+ * 故停用 fiq-debugger，否则两者抢同一组脚。
+ */
+&fiq_debugger {
+	status = "disabled";
+};
+
+/*
+ * EVB 的风扇挂在 pwm9（pwm9m1-pins = GPIO4_D1），而 SD 卡 4 位总线的 D1
+ * 正是同一个脚。本板风扇在原厂树里是 pwm2（GPIO4_C2，已被 GMAC0 的 RXDV 占用），
+ * 与 pwm9 无关；故停掉 EVB 的风扇及其 PWM，把 D1 让给 SD。
+ */
+&{/pwm-fan} {
+	status = "disabled";
+};
+
+&{/pwm@febe0010} {
+	status = "disabled";
+};
+
 /* 本板没有 es8388（原厂是 rt5616，挂在 i2c8 且与 GMAC0 抢焊盘） */
 &es8388_sound {
 	status = "disabled";
