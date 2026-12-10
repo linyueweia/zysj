@@ -315,11 +315,37 @@ bash ci/build-dtb.sh inextos wifi k out     # 方案 B
 **② RGMII 不需要 `clkinout`。** 125M 由 `rgmii-clk` 组的 TXC/RXC 提供，`clkinout` 只是
 PHY 无晶振时的 25M 参考输出。不引它 → `GPIO4_C3` 上的 `vcc5v0_host`（USB 5V）完整保住。
 
-**③ 调试串口是 uart2 的 m2 组。** 原厂 Android 树 `serial@feb50000` 的 pinctrl 是
-`uart2m2-xfer`；6.1 基线默认 m1、6.18 默认 m0，都不是本板焊盘 —— 不覆盖 pinctrl，
-`status` 再对也没有输出。
+**③ 调试串口用 uart2 的 m0 组（GPIO0_B5/B6）。** 三组 mux 都查过：`m2` 的 TX 是
+**GPIO3_B1**，而本板 GPIO3_B1 是蓝牙复位（原厂 `wireless-bluetooth` 的
+`BT,reset_gpio`），原厂树把 uart2 指到 m2 与它自己的蓝牙节点相矛盾；`m1` 是
+GPIO4_D0/D1，与 SD 卡 4 位总线撞。只剩 m0 空闲。物理排针位置仍建议上板确认。
 
-### 9.4 引脚冲突检查器
+**④ 6.1 树的控制台原本走 fiq-debugger。** Armbian/vendor 6.1 的 EVB 用
+`fiq-debugger` 驱动 uart2m0 当控制台，所以基线把 `uart2` 关着。本板统一用普通
+`ttyS2`，故壳文件里停用 `fiq-debugger`，并把基线 `chosen/bootargs` 里的
+Android 参数（`console=ttyFIQ0`）删掉，交给 u-boot/extlinux 传参。
+
+### 9.4 变体功能矩阵（CI 从编译产物读出）
+
+| 功能 | dual（A） | wifi（B） | 说明 |
+|---|---|---|---|
+| eMMC HS400 | ✅ | ✅ | 起机盘，两树都 8bit + HS400 |
+| SD 卡槽 | ✅ | ✅ | 实机有槽，两树基线默认关，已补开 |
+| GMAC0 千兆 | ✅ | ✅ | RGMII，PHY 在 mdio0 addr1 |
+| GMAC1 千兆 | ✅ | ❌ 关 | 与 SDIO WiFi 同一组焊盘，二选一 |
+| SDIO WiFi | ❌ 关 | ✅ | `sdiom1-pins` = GPIO3_A0~A5 |
+| SATA0 | ✅ | ✅ | combphy0 判给 SATA，pcie2x1l2 让位 |
+| 调试串口 | ✅ | ✅ | uart2m0 → ttyS2 |
+| HDMI0 / HDMI1 | ✅ | ✅ | 端点已连 VOP（6.1 走 route，6.18 直连 vop port） |
+| HDMI 音频 | ✅ | ✅ | 6.18 侧补开了 i2s5/i2s6 与两张 sound card |
+| USB2 ×4 | ✅ | ✅ | EHCI/OHCI 全部 okay |
+| USB3 | ✅ | ✅ | OTG(TypeC) + HOST1 两路 dwc3 |
+| USB3 xHCI 备用口 | ❌ | ❌ | `usb@fcd00000` 与 PCIe2x1l1 共用 combphy2_ps，判给 PCIe |
+| PCIe 3×4 / 2×1l0 / 2×1l1 | ✅ | ✅ | 3×4 用独立 phy@fee80000，不占 combphy |
+| GPU | ✅ | ✅ | |
+| NPU | 6.1 ✅ / 6.18 ✅ | 同左 | 6.18 侧默认关，已补开（驱动在不在取决于该树） |
+
+### 9.5 引脚冲突检查器
 
 `tools/pin-conflict-dtb.py` 直接读**编译后的 dtb**，做两件事：
 

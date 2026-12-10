@@ -52,6 +52,23 @@
 };
 
 /*
+ * NPU：6.18 树里三个 rknn-core 默认 disabled（上游默认不开）。
+ * 该树的 compatible 是 rockchip,rk3588-rknn-core，若内核带 rknpu 驱动即可用；
+ * 驱动缺失时内核只是不认这个节点，无害。
+ */
+&{/npu@fdab0000} {
+	status = "okay";
+};
+
+&{/npu@fdac0000} {
+	status = "okay";
+};
+
+&{/npu@fdad0000} {
+	status = "okay";
+};
+
+/*
  * EVB 的 TypeC 5V 使能脚是 GPIO4_D0，与 SD 卡 4 位总线的 D0 同脚
  * （sdmmc-bus4 = GPIO4_D0~D3）。本板有 SD 槽、没有 TypeC PD 控制器，
  * 故删掉该稳压器的引脚控制，退化为无控制脚的 fixed regulator。
