@@ -49,7 +49,8 @@ jobs:
             --branch "${{ matrix.ref }}" \
             "https://github.com/${{ matrix.repo }}.git" k
           cd k
-          git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings
+          git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings \
+            include/uapi/linux include/linux
           echo "== 内核树 =="
           git log -1 --format='   commit %h  %ad  %s' --date=short
           echo "   dts/dtsi : $(ls arch/arm64/boot/dts/rockchip/*.dts arch/arm64/boot/dts/rockchip/*.dtsi 2>/dev/null | wc -l) 个"

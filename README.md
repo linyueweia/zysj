@@ -256,7 +256,52 @@ SDIO WiFi 的唯一一组脚 —— 同一焊盘只能是一种 func。**双千�
 
 ---
 
-## 9. 未纳入本仓
+## 9. 双系统 DTB 与 CI（iNextOS / 飞牛）
+
+安卓那套树只作**硬件事实来源**，交付目标是两棵 Linux 内核树：
+
+| 目标 | 内核树 | 分支 | 基线板级 |
+|---|---|---|---|
+| iNextOS | `armbian/linux-rockchip` | `rk-6.1-rkr5.1` | `rk3588-evb1-lp4.dtsi`（Linux 口径） |
+| 飞牛 fnOS | `unifreq/linux-6.18.y` | `main` | `rk3588-evb1-v10.dts` |
+
+两棵树的 dts 结构不同（6.1 是 RK 风格、按 dtsi 拆分；6.18 已上游化，`rk3588.dtsi`
+只是 166 B 薄壳，主体在 `rk3588-base.dtsi` + `rk3588-extra.dtsi`），所以板级入口分成两份壳，
+只把与树无关的差异抽成一份 `dts/zysj-2288a-common.dtsi` 共用：
+
+| 文件 | 作用 |
+|---|---|
+| `dts/zysj-2288a-common.dtsi` | 板名、双 GMAC 千兆、SATA0 —— 只引用两树都存在的 label |
+| `dts/rk3588-zysj2288a-v10-inextos.dts` | 6.1 壳，`#include` EVB 基线 + common |
+| `dts/rk3588-zysj2288a-v10-fnos.dts` | 6.18 壳，`#include` 运行时生成的 base + common |
+
+`ci/build-dtb.sh` 用 `cpp + dtc` 直编，**不依赖交叉编译器和 defconfig**，因此任何有
+`cpp`/`dtc`/`python3` 的 Linux 都能复现：
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse \
+  --branch rk-6.1-rkr5.1 https://github.com/armbian/linux-rockchip.git k
+cd k && git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings && cd ..
+bash ci/build-dtb.sh inextos k out
+```
+
+CI 每次改动都做两件事：**在真实内核树上编出 dtb**，再用 `tools/fdt-edit.py` 精确校验
+8 项属性（双 GMAC 是否 RGMII 千兆、GMAC1 是否绑到 PHY、SATA0 / combphy0 是否启用、
+pcie2x1l2 是否让位）。产物作为 artifact 上传。
+
+### 9.1 一个必须知道的坑：combphy0 只能给一个人
+
+两棵树的 EVB 基线都默认启用 `pcie2x1l2`（`pcie@fe190000`），它是
+`phys = <&combphy0_ps PHY_TYPE_PCIE>`；而 `sata0`（`sata@fe210000`）是
+`phys = <&combphy0_ps PHY_TYPE_SATA>`。**同一个 combphy0_ps 被两个消费者引用**，
+谁先 probe 谁占住，SATA 大概率起不来。
+
+所以 `zysj-2288a-common.dtsi` 里显式 `&pcie2x1l2 { status = "disabled"; }`，
+把 combphy0 判给 SATA0。这不是可选优化 —— 不关它，SATA 就是"配了也不认盘"。
+
+---
+
+## 10. 未纳入本仓
 
 | 内容 | 原因 |
 |---|---|

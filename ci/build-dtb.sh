@@ -48,6 +48,7 @@ echo "== 3. dtc 编译 =="
 DTB="$OUTDIR/${DTS%.dts}.dtb"
 dtc -I dts -O dtb -@ \
 	-Wno-unit_address_vs_reg -Wno-simple_bus_reg -Wno-graph_child_address \
+	-Wno-unique_unit_address -Wno-alias_paths \
 	-o "$DTB" "$TMP/pre.dts"
 echo "   产物 $DTB ($(stat -c%s "$DTB") B)"
 
