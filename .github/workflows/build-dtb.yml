@@ -20,18 +20,18 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.target }}-${{ matrix.variant }}
+    name: ${{ matrix.target.name }}-${{ matrix.variant }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: inextos-6.1
+        target:
+          - name: inextos-6.1
             script_target: inextos
             repo: armbian/linux-rockchip
             ref: rk-6.1-rkr5.1
-          - target: fnos-6.18
+          - name: fnos-6.18
             script_target: fnos
             repo: unifreq/linux-6.18.y
             ref: main
@@ -48,8 +48,8 @@ jobs:
       - name: 稀疏克隆内核树
         run: |
           git clone --depth 1 --filter=blob:none --sparse \
-            --branch "${{ matrix.ref }}" \
-            "https://github.com/${{ matrix.repo }}.git" k
+            --branch "${{ matrix.target.ref }}" \
+            "https://github.com/${{ matrix.target.repo }}.git" k
           cd k
           git sparse-checkout set arch/arm64/boot/dts/rockchip include/dt-bindings \
             include/uapi/linux include/linux
@@ -59,7 +59,7 @@ jobs:
           echo "   dt-bindings: $(find include/dt-bindings -type f 2>/dev/null | wc -l) 个"
 
       - name: 编译并校验 DTB
-        run: bash ci/build-dtb.sh "${{ matrix.script_target }}" "${{ matrix.variant }}" k out
+        run: bash ci/build-dtb.sh "${{ matrix.target.script_target }}" "${{ matrix.variant }}" k out
 
       - name: 反编译抽样
         if: always()
@@ -79,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: dtb-${{ matrix.target }}-${{ matrix.variant }}
+          name: dtb-${{ matrix.target.name }}-${{ matrix.variant }}
           path: out/*.dtb
           if-no-files-found: error
           retention-days: 30
