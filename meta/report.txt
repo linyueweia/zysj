@@ -1,0 +1,67 @@
+源镜像: 众云世纪出厂固件RK3588 ZYSJ2288A update-rk3588(12.0.1_#6286_2288a-v2.0)-lvds_edp_hdmi_1920_1080-20260302.img
+大小    : 2339402314 B (2.18 GiB)
+
+== RKFW 头 ==
+  magic=RKFW  header_size=0x66  release=03-02 13:25  chip=8853 (RK3588)
+
+== Loader ==
+  LDR 起 0x66, RKAF 起 0x77a26 => MiniLoaderAll.bin = 489920 B
+  LDR 条目:
+    +0x00cc  UsbHead
+    +0x0105  rk3588_ddr_lp4_1848M
+    +0x013e  rk3588_usbplug_v1
+    +0x0177  FlashHead
+    +0x01b0  FlashData
+    +0x01e9  FlashBoot
+
+== RKAF 分区表 (RKAF @0x77a26, 11 项) ==
+  package-file     package-file           f0=0x0         f1=0x0         f2=201326592 f3=11
+  bootloader       MiniLoaderAll.bin      f0=0x800       f1=0xffffffff  f2=1      f3=666
+  parameter        parameter.txt          f0=0x1000      f1=0xffffffff  f2=240    f3=489920
+  uboot            uboot.img              f0=0x79000     f1=0x0         f2=1      f3=642
+  misc             misc.img               f0=0x79800     f1=0x4000      f2=2048   f3=4194304
+  dtbo             dtbo.img               f0=0x479800    f1=0x8000      f2=24     f3=49152
+  vbmeta           vbmeta.img             f0=0x485800    f1=0xa000      f2=1      f3=443
+  boot             boot.img               f0=0x486000    f1=0xc000      f2=2      f3=4096
+  recovery         recovery.img           f0=0x487000    f1=0xc800      f2=22263  f3=45594624
+  baseparameter    baseparameter.img      f0=0x3002800   f1=0x2c800     f2=41220  f3=84418560
+  super            super.img              f0=0x8084800   f1=0x1e4800    f2=512    f3=1048576
+
+== parameter.txt ==
+  偏移 0xf0a26, 前缀 b'PARMv\x02\x00\x00', 正文 634 B
+
+== uboot.img ==
+  FIT @0xf1226, totalsize=2560, root description='FIT Image with ATF/OP-TEE/U-Boot/MCU'
+    images/atf-1 off=  1334784 size=   143216 type=firmware   comp=none  ARM Trusted Firmware
+    images/atf-2 off=  1478144 size=    36864 type=firmware   comp=none  ARM Trusted Firmware
+    images/atf-3 off=  1515008 size=    24576 type=firmware   comp=none  ARM Trusted Firmware
+    images/fdt   off=  2004992 size=     8141 type=flat_dt    comp=none  U-Boot dtb
+    images/optee off=  1539584 size=   465304 type=firmware   comp=none  OP-TEE
+    images/uboot off=     4096 size=  1330448 type=standalone comp=none  U-Boot
+    [hash] atf-1        OK 与 FIT 记录一致
+    [hash] atf-2        OK 与 FIT 记录一致
+    [hash] atf-3        OK 与 FIT 记录一致
+    [hash] fdt          OK 与 FIT 记录一致
+    [hash] optee        OK 与 FIT 记录一致
+    [hash] uboot        OK 与 FIT 记录一致
+
+== 设备树 ==
+  U-Boot dtb : 8141 B, nodes=49 props=286 model='Rockchip RK3588 Evaluation Board' compat='rockchip,rk3588-evb|rockchip,rk3588' ok=True
+
+  候选板级 dtb @0x2a09826: 279642 B nodes=1555 model='Rockchip RK3588 ZYSJ 2288A V10 Board'
+  候选板级 dtb @0x3035a26: 279642 B nodes=1555 model='Rockchip RK3588 ZYSJ 2288A V10 Board'
+  候选板级 dtb @0x7a8b026: 279642 B nodes=1555 model='Rockchip RK3588 ZYSJ 2288A V10 Board'
+  候选板级 dtb @0x80b7a26: 279642 B nodes=1555 model='Rockchip RK3588 ZYSJ 2288A V10 Board'
+  选中: @0x2a09826 279642 B nodes=1555 props=8411 model='Rockchip RK3588 ZYSJ 2288A V10 Board' compat='rockchip,rk3588-ZYSJ-2288A-v10|rockchip,rk3588-evb1-lp4-v10|rockchip,rk3588'
+  同时存在 1 份同内容副本（见 meta/report.txt 的 FDT 清单）
+
+  dtbo.img @0x4fd226: total=443 header=32 entry=32 count=1 page=2048 ver=0
+    overlay[0] dtb_ofs=64 size=379 id=0x0 nodes=4 ok=True
+
+== Android boot 镜像（仅定位，不提取内核） ==
+  @0x4fea26    kernel= 37480456 ramdisk=  1351155 second=  6477824 page=2048 hdr=v2
+              console=ttyFIQ0 firmware_class.path=/vendor/etc/firmware init=/i
+  @0x307a226   kernel= 37480456 ramdisk= 40172332 second=  6477824 page=2048 hdr=v2
+              console=ttyFIQ0 firmware_class.path=/vendor/etc/firmware init=/i
+
+完成。

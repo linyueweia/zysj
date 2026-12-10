@@ -1,0 +1,88 @@
+[/]
+    #address-cells = <4 B> 00000001
+    description = <37 B>
+    timestamp = <4 B> 69a58908
+    totalsize = <4 B> 001ebc00
+    version = <4 B> 00000000
+[/configurations]
+    default = 'conf'
+[/configurations/conf]
+    description = 'rk3588-evb'
+    fdt = 'fdt'
+    firmware = 'atf-1'
+    loadables = <24 B> ...
+    rollback-index = <4 B> 00000000
+[/configurations/conf/signature]
+    algo = 'sha256,rsa2048'
+    key-name-hint = 'dev'
+    sign-images = <23 B> ...
+[/images/atf-1]
+    arch = 'arm64'
+    compression = 'none'
+    data-position = <4 B> 00145e00
+    data-size = <4 B> 00022f70
+    description = 'ARM Trusted Firmware'
+    load = <4 B> 00040000
+    os = 'arm-trusted-firmware'
+    type = 'firmware'
+[/images/atf-1/hash]
+    algo = 'sha256'
+    value = <32 B> ...
+[/images/atf-2]
+    arch = 'arm64'
+    compression = 'none'
+    data-position = <4 B> 00168e00
+    data-size = <4 B> 00009000
+    description = 'ARM Trusted Firmware'
+    load = <4 B> ff100000
+    os = 'arm-trusted-firmware'
+    type = 'firmware'
+[/images/atf-2/hash]
+    algo = 'sha256'
+    value = <32 B> ...
+[/images/atf-3]
+    arch = 'arm64'
+    compression = 'none'
+    data-position = <4 B> 00171e00
+    data-size = <4 B> 00006000
+    description = 'ARM Trusted Firmware'
+    load = <4 B> 000f0000
+    os = 'arm-trusted-firmware'
+    type = 'firmware'
+[/images/atf-3/hash]
+    algo = 'sha256'
+    value = <32 B> ...
+[/images/fdt]
+    arch = 'arm64'
+    compression = 'none'
+    data-position = <4 B> 001e9800
+    data-size = <4 B> 00001fcd
+    description = 'U-Boot dtb'
+    type = 'flat_dt'
+[/images/fdt/hash]
+    algo = 'sha256'
+    value = <32 B> ...
+[/images/optee]
+    arch = 'arm64'
+    compression = 'none'
+    data-position = <4 B> 00177e00
+    data-size = <4 B> 00071998
+    description = 'OP-TEE'
+    load = <4 B> 08400000
+    os = 'op-tee'
+    type = 'firmware'
+[/images/optee/hash]
+    algo = 'sha256'
+    value = <32 B> ...
+[/images/uboot]
+    arch = 'arm64'
+    compression = 'none'
+    data-position = <4 B> 00001000
+    data-size = <4 B> 00144d10
+    description = 'U-Boot'
+    load = <4 B> 00200000
+    os = 'U-Boot'
+    type = 'standalone'
+[/images/uboot/hash]
+    algo = 'sha256'
+    value = <32 B> ...
